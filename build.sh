@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-SOURCE="$SCRIPT_DIR/felix.cc"
-OUTPUT="$SCRIPT_DIR/run_felix"
 if command -v clang++ >/dev/null 2>&1; then
     CXX="clang++"
 elif command -v g++ >/dev/null 2>&1; then
@@ -34,4 +32,6 @@ if "$CXX" --version | grep -qi clang; then
         -fslp-vectorize
     )
 fi
-"$CXX" "${FLAGS[@]}" -I"$SCRIPT_DIR" "$SOURCE" -o "$OUTPUT"
+for SRC in "felix" "train"; do
+    "$CXX" "${FLAGS[@]}" -I"$SCRIPT_DIR" "$SCRIPT_DIR/$SRC.cc" -o "$SCRIPT_DIR/run_$SRC"
+done

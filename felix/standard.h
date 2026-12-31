@@ -6,12 +6,12 @@
     #include <unistd.h>
     #define WRITE write
 #endif
-#define ALPHABET 26
+#define ALPHABET 27
 #define GRAM_SIZE ALPHABET * ALPHABET * ALPHABET
 #include <felix/types.h>
 namespace standard {
-    using vector = array<unsigned int, GRAM_SIZE>;
-    template <typename T> requires __is_integral(T) [[gnu::always_inline, gnu::const]] inline constexpr T tolower(T c) noexcept {
+    using vector = array<unsigned char, GRAM_SIZE>;
+    template <typename T> requires __is_integral(T) [[nodiscard, gnu::always_inline, gnu::const]] inline constexpr T tolower(T c) noexcept {
         constexpr const T b = 'a' - 'A';
         return (c >= 'A' && c <= 'Z') ? c + b : c;
     }
@@ -23,7 +23,7 @@ namespace standard {
         }
         return __builtin_strlen(c);
     }
-    [[gnu::always_inline, gnu::nonnull]] inline void print(const char *text, size_t size) noexcept {
+    [[gnu::always_inline, gnu::nonnull]] inline void print(const char *__restrict text, size_t size) noexcept {
         do {
             auto written = WRITE(1, text, size);
             if (written <= 0) return;
@@ -31,20 +31,40 @@ namespace standard {
             size -= static_cast<size_t>(written);
         } while (size > 0);
     }
-    [[gnu::always_inline, gnu::nonnull]] inline void print(const char *text) noexcept {
+    [[gnu::always_inline, gnu::nonnull]] inline void print(const char *__restrict text) noexcept {
         standard::print(text, standard::strlen(text));
     }
-    [[gnu::always_inline]] standard::vector to_vector(const char* text) {
+    [[nodiscard, gnu::always_inline, gnu::nonnull]] inline standard::vector to_vector(const char* text) {
+        constexpr auto sym = [](char c) noexcept -> unsigned {
+            c = standard::tolower(c);
+            return (c >= 'a' && c <= 'z') ? unsigned(c - 'a') : 26u;
+        };
         standard::vector grams{};
-        size_t len = standard::strlen(text);
-        for (size_t i = 0; i + 2 < len; ++i) {
-            int a = standard::tolower(text[i]) - 'a';
-            int b = standard::tolower(text[i + 1]) - 'a';
-            int c = standard::tolower(text[i + 2]) - 'a';
-            if (a < 0 || a >= 26 || b < 0 || b >= 26 || c < 0 || c >= 26) continue; // skip which isn't characters between a-z
-            int index = a * 26 * 26 + b * 26 + c;
-            grams[index]++;
+        unsigned a = 26, b = 26;
+        for (const char* p = text;; ++p) {
+            unsigned c = *p ? sym(*p) : 26u;
+            if (a + b + c != 78) {
+                auto& slot = grams[(a * ALPHABET + b) * ALPHABET + c];
+                if (slot != 255) ++slot;
+            }
+            a = b;
+            b = c;
+            if ('\0' == *p) break;
         }
         return grams;
+    }
+    [[nodiscard, gnu::always_inline, gnu::hot]] inline constexpr unsigned int norm_sq(const standard::vector& __restrict vec) noexcept {
+        unsigned int sum = 0;
+        for (size_t i = 0; i < GRAM_SIZE; ++i) sum += unsigned(vec[i]) * unsigned(vec[i]);
+        return sum;
+    }
+    [[nodiscard, gnu::always_inline, gnu::hot]] inline constexpr unsigned int dot(const standard::vector& __restrict a, const standard::vector& __restrict b) noexcept {
+        unsigned int sum = 0;
+        for (size_t i = 0; i < GRAM_SIZE; ++i) sum += unsigned(a[i]) * unsigned(b[i]);
+        return sum;
+    }
+    [[nodiscard, gnu::always_inline, gnu::hot]] inline constexpr bool is_close(unsigned int dot, unsigned int sum1, unsigned int sum2, double similarity = 0.6) noexcept {
+        if ((0 == sum1) | (0 == sum2)) return false;
+        return double(dot) * dot >= similarity * similarity * double(sum1) * double(sum2);
     }
 }
