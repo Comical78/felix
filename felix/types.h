@@ -34,3 +34,26 @@ public:
 private:
     T mat[size][size];
 };
+template <typename T, size_t _size> class array {
+public:
+    [[gnu::always_inline]] inline constexpr T& operator[](size_t index) noexcept {
+        return vec[index];
+    }
+    [[gnu::always_inline]] inline constexpr const T& operator[](size_t index) const noexcept {
+        return vec[index];
+    }
+    [[gnu::always_inline]] inline constexpr size_t size() const noexcept {
+        return _size;
+    }
+    [[gnu::always_inline]] inline constexpr void fill(const T& value) noexcept {
+        for (size_t i = 0; i < _size; ++i) vec[i] = value;
+    }
+    [[gnu::always_inline]] inline constexpr T* data() noexcept {
+        return vec;
+    }
+    [[gnu::always_inline]] inline constexpr const T* data() const noexcept {
+        return vec;
+    }
+private:
+    T vec[_size]{}; // {} needed for constexpr, consteval & constinit, without it can't be made at compile-time
+};
