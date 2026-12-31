@@ -1,6 +1,4 @@
 #pragma once
-using int32_t = signed int;
-using uint32_t = unsigned int;
 using size_t = decltype(sizeof(0));
 template <typename T, size_t size> class matrix {
 public:

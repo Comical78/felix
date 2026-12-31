@@ -7,7 +7,7 @@ if command -v clang++ >/dev/null 2>&1; then
     CXX="clang++"
 elif command -v g++ >/dev/null 2>&1; then
     CXX="g++"
-else
+elseS
     exit 1
 fi
 FLAGS=(
@@ -34,4 +34,4 @@ if "$CXX" --version | grep -qi clang; then
         -fslp-vectorize
     )
 fi
-"$CXX" "${FLAGS[@]}" "$SOURCE" -o "$OUTPUT"
+"$CXX" "${FLAGS[@]}" -I"$SCRIPT_DIR" "$SOURCE" -o "$OUTPUT"
