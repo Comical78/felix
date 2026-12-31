@@ -53,12 +53,12 @@ namespace standard {
         }
         return grams;
     }
-    [[nodiscard, gnu::always_inline, gnu::hot]] inline constexpr unsigned int norm_sq(const standard::vector& __restrict vec) noexcept {
+    [[nodiscard, gnu::always_inline, gnu::hot]] inline constexpr unsigned int norm_sq(const standard::vector &__restrict vec) noexcept {
         unsigned int sum = 0;
         for (size_t i = 0; i < GRAM_SIZE; ++i) sum += unsigned(vec[i]) * unsigned(vec[i]);
         return sum;
     }
-    [[nodiscard, gnu::always_inline, gnu::hot]] inline constexpr unsigned int dot(const standard::vector& __restrict a, const standard::vector& __restrict b) noexcept {
+    [[nodiscard, gnu::always_inline, gnu::hot]] inline constexpr unsigned int dot(const standard::vector &__restrict a, const standard::vector &__restrict b) noexcept {
         unsigned int sum = 0;
         for (size_t i = 0; i < GRAM_SIZE; ++i) sum += unsigned(a[i]) * unsigned(b[i]);
         return sum;
@@ -66,5 +66,33 @@ namespace standard {
     [[nodiscard, gnu::always_inline, gnu::hot]] inline constexpr bool is_close(unsigned int dot, unsigned int sum1, unsigned int sum2, double similarity = 0.6) noexcept {
         if ((0 == sum1) | (0 == sum2)) return false;
         return double(dot) * dot >= similarity * similarity * double(sum1) * double(sum2);
+    }
+    [[gnu::always_inline, gnu::hot]] inline constexpr void generate(const standard::vector &__restrict grams, size_t length, rng &__restrict random, char *__restrict out) noexcept {
+        constexpr auto sample_next = [](const standard::vector &__restrict grams, unsigned a, unsigned b, rng &__restrict random) noexcept -> unsigned {
+            const unsigned base = (a * ALPHABET + b) * ALPHABET;
+            unsigned total = 0;
+            for (unsigned c = 0; c < ALPHABET; ++c) total += grams[base + c];
+            if (0 == total) return 26u;
+            unsigned r = random.below(total); // 0 .. 26 (total - 1)
+            unsigned acc = 0;
+            for (unsigned c = 0; c < ALPHABET; ++c) {
+                acc += grams[base + c];
+                if (r < acc) return c;
+            }
+            return 26u;
+        };
+        unsigned a = 26, b = 26;
+        for (unsigned i = 0; i < GRAM_SIZE; ++i) if (grams[i]) {
+            a = (i / (ALPHABET * ALPHABET)) % ALPHABET;
+            b = (i / ALPHABET) % ALPHABET;
+            break;
+        }
+        for (size_t i = 0; i < length; ++i) {
+            unsigned c = sample_next(grams, a, b, random);
+            out[i] = (c < 26u) ? char('a' + c) : ' ';
+            a = b;
+            b = c;
+        }
+        out[length] = '\0';
     }
 }
